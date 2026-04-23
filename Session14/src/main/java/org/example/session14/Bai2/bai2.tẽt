@@ -1,0 +1,38 @@
+Trong code hiện tại:
+
+order.setStatus("CANCELLED");
+session.update(order);
+
+Sau đó mới đến:
+
+Product product = session.get(Product.class, order.getProductId());
+
+Nếu order.getProductId() bị null hoặc lỗi xảy ra tại đây:
+
+Exception được ném ra
+Nhưng trước đó:
+Lệnh update Order đã được Hibernate flush xuống database
+Vì không có transaction → chạy ở chế độ auto-commit
+Dữ liệu đã được ghi vĩnh viễn
+Kết quả xảy ra
+Bước	Trạng thái
+Update Order	Đã lưu (CANCELLED)
+Hoàn kho	Thất bại
+Transaction	Không có
+Hậu quả nghiệp vụ
+Đơn hàng bị hủy
+Nhưng sản phẩm không được hoàn lại kho
+
+Dẫn đến:
+
+Sai lệch tồn kho (thiếu hàng ảo)
+Mất doanh thu tiềm năng
+Báo cáo kho sai
+Khách hàng có thể đặt hàng nhưng hệ thống báo hết hàng
+
+Đây là lỗi nghiêm trọng trong hệ thống thương mại điện tử
+
+Nguyên nhân cốt lõi
+Không có transaction
+Không có rollback
+Các câu lệnh chạy độc lập (auto-commit)
